@@ -1,13 +1,30 @@
 import os
 import streamlit as st
-import secret_key
+
 
 from langchain_huggingface import HuggingFaceEndpoint, ChatHuggingFace
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 
-# set token once
-os.environ["HUGGINGFACEHUB_API_TOKEN"] = secret_key.HF_TOKEN
+# ---------------------------------
+# Load Hugging Face token safely
+# ---------------------------------
+
+if "HUGGINGFACEHUB_API_TOKEN" in st.secrets:
+    # Running on Streamlit Cloud
+    os.environ["HUGGINGFACEHUB_API_TOKEN"] = st.secrets["HUGGINGFACEHUB_API_TOKEN"]
+else:
+    # Running locally (PyCharm)
+    try:
+        import secret_key
+        os.environ["HUGGINGFACEHUB_API_TOKEN"] = secret_key.HF_TOKEN
+    except ImportError:
+        raise RuntimeError(
+            "Hugging Face token not found.\n"
+            "• For local run: create secret_key.py\n"
+            "• For Streamlit Cloud: add token in Secrets"
+        )
+
 
 @st.cache_resource
 def load_model():
